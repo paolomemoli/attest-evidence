@@ -304,13 +304,20 @@ PATTERN_RULES: list[PatternRule] = [
         control_id=IR_CONTACT,
         pattern=_re(
             _word(
-                r"security@",
                 r"security[ _\-]?contact",
                 r"report[ _\-]?a?[ _\-]?vulnerabilit",
                 r"disclosure[ _\-]?contact",
-                r"abuse@",
                 r"security[ _\-]?txt",
+                r"escalation[ _\-]?(path|contact)",
             )
+            # An email address is the common case: "security@example.com".
+            # The word-boundary lookahead rejects a trailing "@", so the
+            # address has to be matched as a whole rather than as a bare
+            # token. Restricted to security mailboxes — matching every
+            # address in the estate would evidence the control from a
+            # contributor's email in a README.
+            + r"|(?:security|abuse|vulnerability|vuln|psirt|security-admin)"
+            r"[A-Za-z0-9._%+\-]*@(?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}"
         ),
         value="A published security contact channel exists",
         note="Security contact referenced.",

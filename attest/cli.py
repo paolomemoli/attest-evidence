@@ -98,6 +98,50 @@ def _cmd_prospects(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_diff(args: argparse.Namespace) -> int:
+    from .diff import diff_estates, render_diff
+
+    diff = diff_estates(Path(args.before), Path(args.after))
+    if args.json:
+        print(json.dumps(diff.to_dict(), indent=2, sort_keys=True))
+    else:
+        print(render_diff(diff))
+    # A regression must fail the build. That is the whole point of running
+    # this in CI: something breaks, the pipeline goes red, the client is told
+    # before their buyer's security team finds it.
+    return 1 if diff.regressions else 0
+
+
+def _cmd_ci(args: argparse.Namespace) -> int:
+    from .ci import run_ci
+
+    result = run_ci(
+        Path(args.path),
+        baseline_root=Path(args.baseline) if args.baseline else None,
+        client_name=args.client,
+    )
+
+    out_dir = Path(args.out) if args.out else None
+    if out_dir is not None:
+        from .evidence import write_atomic
+
+        out_dir.mkdir(parents=True, exist_ok=True)
+        write_atomic(out_dir / "summary.md", result.to_summary())
+        write_atomic(
+            out_dir / "payload.json",
+            json.dumps(result.to_payload(), indent=2, sort_keys=True),
+        )
+        write_atomic(out_dir / "matrix.csv", result.matrix_csv)
+        write_atomic(out_dir / "spotcheck.md", result.spotcheck_markdown)
+        write_atomic(out_dir / "answers.json", result.answers_json)
+
+    if args.json:
+        print(json.dumps(result.to_payload(), indent=2, sort_keys=True))
+    else:
+        print(result.to_summary())
+    return result.exit_code
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="attest",
@@ -130,6 +174,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=25, help="maximum prospects to return")
     p.add_argument("--json", action="store_true", help="emit JSON summary")
     p.set_defaults(func=_cmd_prospects)
+
+    d = sub.add_parser("diff", help="compare two estates; exits 1 on a regression")
+    d.add_argument("before", help="the earlier estate (a commit, a tag, a copy)")
+    d.add_argument("after", help="the current estate")
+    d.add_argument("--json", action="store_true", help="emit JSON summary")
+    d.set_defaults(func=_cmd_diff)
+
+    c = sub.add_parser("ci", help="readiness + diff, for a pipeline")
+    c.add_argument("path", nargs="?", default=".", help="repository root to assess")
+    c.add_argument("--baseline", default="", help="previous checkout to diff against")
+    c.add_argument("--client", default="", help="client name for the report")
+    c.add_argument("--out", default="", help="directory for the written artefacts")
+    c.add_argument("--json", action="store_true", help="emit the JSON payload")
+    c.set_defaults(func=_cmd_ci)
 
     return parser
 

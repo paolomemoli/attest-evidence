@@ -84,6 +84,7 @@ def build_answers(
     store,
     control_lookup=None,
     all_control_ids: Sequence[str] | None = None,
+    suppressed: set[str] | None = None,
 ) -> list[Answer]:
     """Turn evidence records into answers.
 
@@ -96,6 +97,12 @@ def build_answers(
     is worse than a gap, because the buyer cannot tell the difference between
     "we checked and found nothing" and "we never looked". A 250-question
     form must come back with 250 rows.
+
+    `suppressed` holds control ids whose claims clients have contradicted
+    often enough that the harvester must stop asserting them. A suppressed
+    control is reported as not evidenced, with a note saying why. This is the
+    self-improvement loop: the rule library gets sharper because clients
+    correct it, and no human is involved.
     """
     by_control: dict[str, list[Evidence]] = {}
     for record in store.records:
@@ -114,6 +121,8 @@ def build_answers(
         records = by_control.get(control_id, [])
         evidenced = [r for r in records if r.status == EVIDENCED]
         partial = [r for r in records if r.status == PARTIAL]
+
+        is_suppressed = suppressed is not None and control_id in suppressed
 
         family = ""
         question = control_id
@@ -136,7 +145,17 @@ def build_answers(
                     control, "not_evidenced_marker", not_evidenced_marker
                 )
 
-        if evidenced:
+        if is_suppressed:
+            status = NOT_EVIDENCED
+            answer = not_evidenced_marker
+            rationale = (
+                "Clients have repeatedly contradicted this control's evidence, "
+                "so it is withheld until the detection rule is fixed. The "
+                "underlying evidence is still listed below."
+            )
+            source_uri = evidenced[0].source_uri if evidenced else ""
+            source_sha = evidenced[0].source_sha if evidenced else ""
+        elif evidenced:
             status = EVIDENCED
             answer = canonical_answer or evidenced[0].value
             rationale = (

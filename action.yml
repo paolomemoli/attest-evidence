@@ -1,0 +1,94 @@
+name: attest
+description: >-
+  Check that your vendor security questionnaire answers are still supported by
+  evidence in your source estate, and fail the build when they stop being
+  supported.
+author: Paolo Memoli
+branding:
+  icon: shield-check
+  color: green
+
+inputs:
+  path:
+    description: Path to the repository root to assess.
+    required: false
+    default: "."
+  baseline:
+    description: >-
+      Path to a previous checkout to diff against. Leave empty for a
+      snapshot with no diff.
+    required: false
+    default: ""
+  client:
+    description: Client name shown in the report.
+    required: false
+    default: ""
+  fail-on-regression:
+    description: >-
+      Fail the build when evidence is lost. Set to "false" to report as a
+      warning instead.
+    required: false
+    default: "true"
+  output-dir:
+    description: Directory to write matrix.csv, spotcheck.md and answers.json into.
+    required: false
+    default: "attest-out"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install attest
+      shell: bash
+      run: |
+        set -euo pipefail
+        pip install --quiet attest-evidence
+
+    - name: Assess readiness
+      id: attest
+      shell: bash
+      env:
+        ATTEST_PATH: ${{ inputs.path }}
+        ATTEST_BASELINE: ${{ inputs.baseline }}
+        ATTEST_CLIENT: ${{ inputs.client }}
+        ATTEST_OUT: ${{ inputs.output-dir }}
+      run: |
+        set -euo pipefail
+        args=("$ATTEST_PATH" --client "$ATTEST_CLIENT" --out "$ATTEST_OUT")
+        if [ -n "$ATTEST_BASELINE" ]; then
+          args+=(--baseline "$ATTEST_BASELINE")
+        fi
+        set +e
+        python3 -m attest ci "${args[@]}" > "$ATTEST_OUT/summary.md"
+        code=$?
+        set -e
+        if [ -f "$ATTEST_OUT/payload.json" ]; then
+          echo "payload<<EOF" >> "$GITHUB_OUTPUT"
+          cat "$ATTEST_OUT/payload.json" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+        fi
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Write summary
+      shell: bash
+      env:
+        ATTEST_OUT: ${{ inputs.output-dir }}
+      run: |
+        set -euo pipefail
+        {
+          echo "## attest"
+          echo ""
+          cat "$ATTEST_OUT/summary.md"
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Fail on regression
+      if: ${{ inputs.fail-on-regression == 'true' && steps.attest.outputs.exit_code != '0' }}
+      shell: bash
+      run: |
+        echo "::error::Evidence for one or more controls was lost. See the summary."
+        exit 1

@@ -53,6 +53,7 @@ def harvest(
     collectors: list | None = None,
     control_lookup=None,
     all_control_ids: list[str] | None = None,
+    suppressed: set[str] | None = None,
     seed: int = 1729,
 ) -> HarvestResult:
     """Harvest an estate and write the deliverable pack.
@@ -109,6 +110,7 @@ def harvest(
         store,
         control_lookup=control_lookup,
         all_control_ids=all_control_ids,
+        suppressed=suppressed,
     )
     paths = write_pack(
         out_dir,
