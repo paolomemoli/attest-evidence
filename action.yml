@@ -9,16 +9,6 @@ branding:
   color: green
 
 inputs:
-  path:
-    description: Path to the repository root to assess.
-    required: false
-    default: "."
-  baseline:
-    description: >-
-      Path to a previous checkout to diff against. Leave empty for a
-      snapshot with no diff.
-    required: false
-    default: ""
   client:
     description: Client name shown in the report.
     required: false
@@ -29,10 +19,17 @@ inputs:
       warning instead.
     required: false
     default: "true"
-  output-dir:
-    description: Directory to write matrix.csv, spotcheck.md and answers.json into.
+  baseline:
+    description: >-
+      Git ref to compare against. Defaults to the commit before this push,
+      which needs no server and no stored state.
     required: false
-    default: "attest-out"
+    default: ""
+  compare:
+    description: >-
+      Set to "false" to report readiness without diffing against a baseline.
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -48,36 +45,58 @@ runs:
         set -euo pipefail
         pip install --quiet attest-evidence
 
+    # The baseline is the previous commit, checked out into the workspace.
+    # Nothing is stored on a server: the customer's own git history holds the
+    # baseline, which is what makes this a product with no backend to run and
+    # no per-customer state to keep.
+    - name: Check out the baseline commit
+      if: ${{ inputs.compare == 'true' }}
+      shell: bash
+      env:
+        ATTEST_BASELINE_REF: ${{ inputs.baseline }}
+        BEFORE_SHA: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        ref="${ATTEST_BASELINE_REF:-$BEFORE_SHA}"
+        if [ -z "$ref" ] || [ "$ref" = "0000000000000000000000000000000000000000" ]; then
+          echo "::notice::No baseline commit available; reporting readiness only."
+          echo "compare=false" >> "$GITHUB_ENV"
+          exit 0
+        fi
+        git fetch --no-tags --depth=1 origin "$ref" 2>/dev/null || true
+        if git cat-file -e "${ref}^{commit}" 2>/dev/null; then
+          echo "BASELINE_PATH=$RUNNER_TEMP/attest-baseline" >> "$GITHUB_ENV"
+          rm -rf "$RUNNER_TEMP/attest-baseline"
+          git worktree add --quiet --detach "$RUNNER_TEMP/attest-baseline" "$ref"
+          echo "Comparing against $ref"
+        else
+          echo "::notice::Baseline $ref not available; reporting readiness only."
+          echo "compare=false" >> "$GITHUB_ENV"
+        fi
+
     - name: Assess readiness
       id: attest
       shell: bash
       env:
-        ATTEST_PATH: ${{ inputs.path }}
-        ATTEST_BASELINE: ${{ inputs.baseline }}
         ATTEST_CLIENT: ${{ inputs.client }}
-        ATTEST_OUT: ${{ inputs.output-dir }}
+        ATTEST_OUT: ${{ runner.temp }}/attest-out
       run: |
         set -euo pipefail
-        args=("$ATTEST_PATH" --client "$ATTEST_CLIENT" --out "$ATTEST_OUT")
-        if [ -n "$ATTEST_BASELINE" ]; then
-          args+=(--baseline "$ATTEST_BASELINE")
+        mkdir -p "$ATTEST_OUT"
+        args=("." --client "$ATTEST_CLIENT" --out "$ATTEST_OUT")
+        if [ "${compare:-true}" = "true" ] && [ -n "${BASELINE_PATH:-}" ]; then
+          args+=(--baseline "$BASELINE_PATH")
         fi
         set +e
-        python3 -m attest ci "${args[@]}" > "$ATTEST_OUT/summary.md"
+        python3 -m attest ci "${args[@]}" > "$ATTEST_OUT/stdout.md"
         code=$?
         set -e
-        if [ -f "$ATTEST_OUT/payload.json" ]; then
-          echo "payload<<EOF" >> "$GITHUB_OUTPUT"
-          cat "$ATTEST_OUT/payload.json" >> "$GITHUB_OUTPUT"
-          echo "EOF" >> "$GITHUB_OUTPUT"
-        fi
         echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-        exit 0
 
     - name: Write summary
       shell: bash
       env:
-        ATTEST_OUT: ${{ inputs.output-dir }}
+        ATTEST_OUT: ${{ runner.temp }}/attest-out
       run: |
         set -euo pipefail
         {
@@ -85,6 +104,14 @@ runs:
           echo ""
           cat "$ATTEST_OUT/summary.md"
         } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload artefacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: attest-report
+        path: ${{ runner.temp }}/attest-out
+        if-no-files-found: ignore
 
     - name: Fail on regression
       if: ${{ inputs.fail-on-regression == 'true' && steps.attest.outputs.exit_code != '0' }}

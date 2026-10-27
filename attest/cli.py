@@ -142,6 +142,58 @@ def _cmd_ci(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
+def _cmd_answer(args: argparse.Namespace) -> int:
+    """Answer a customer's own questionnaire from the harvested evidence.
+
+    This is the paid deliverable: the customer's form, answered, with a
+    source citation on every evidenced row and an honest gap on every row
+    we cannot support.
+    """
+    from .evidence import write_atomic
+    from .form import answer_form, read_form_csv, render_form_csv
+    from .harvest import harvest
+
+    rows = read_form_csv(Path(args.form))
+    if not rows:
+        print(
+            "attest: no questions found in the form. Pass --question-column "
+            "if the column holding the question has an unusual name.",
+            file=sys.stderr,
+        )
+        return 2
+
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        result = harvest(
+            Path(args.estate),
+            Path(tmp) / "pack",
+            client_name=args.client or Path(args.estate).name,
+            prepared_by="",
+        )
+        form_answers = answer_form(rows, result.answers)
+
+    csv_text = render_form_csv(form_answers)
+    if args.out:
+        write_atomic(Path(args.out), csv_text)
+
+    evidenced = sum(1 for a in form_answers if a.status == "EVIDENCED")
+    print(f"questions: {len(form_answers)}")
+    print(f"answered:  {evidenced}")
+    print(f"gaps:      {len(form_answers) - evidenced}")
+    if args.out:
+        print(f"written:   {args.out}")
+    if args.json:
+        print(
+            json.dumps(
+                [a.to_dict() for a in form_answers],
+                indent=2,
+                sort_keys=True,
+            )
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="attest",
@@ -188,6 +240,14 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--out", default="", help="directory for the written artefacts")
     c.add_argument("--json", action="store_true", help="emit the JSON payload")
     c.set_defaults(func=_cmd_ci)
+
+    a = sub.add_parser("answer", help="answer a customer's questionnaire")
+    a.add_argument("form", help="the customer's form, as CSV")
+    a.add_argument("estate", help="the customer's source estate")
+    a.add_argument("--out", default="", help="write the answered form here")
+    a.add_argument("--client", default="", help="client name")
+    a.add_argument("--json", action="store_true", help="emit JSON")
+    a.set_defaults(func=_cmd_answer)
 
     return parser
 

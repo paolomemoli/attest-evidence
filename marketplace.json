@@ -1,0 +1,101 @@
+{
+  "name": "attest",
+  "description": "Check that your vendor security questionnaire answers are still supported by evidence in your source estate, and fail the build when they stop being supported.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Paolo Memoli",
+    "url": "https://paohq.gitlab.io/paolo-memoli/"
+  },
+  "keywords": [
+    "security",
+    "questionnaire",
+    "caiq",
+    "sig-lite",
+    "compliance",
+    "audit",
+    "vendor-assessment",
+    "continuous-compliance"
+  ],
+  "homepage": "https://paohq.gitlab.io/paolo-memoli/",
+  "bugs": {
+    "url": "https://gitlab.com/paohq/attest/-/issues"
+  },
+  "repository": {
+    "url": "https://gitlab.com/paohq/attest.git",
+    "source": "https://gitlab.com/paohq/attest.git"
+  },
+  "license": "MIT",
+  "pricing": {
+    "free": {
+      "description": "One public repository, readiness report only. No card required.",
+      "price": 0
+    },
+    "team": {
+      "description": "Up to 10 repositories, with a diff against the previous commit on every push.",
+      "price": 49,
+      "unit": "month",
+      "currency": "GBP"
+    },
+    "agency": {
+      "description": "Unlimited repositories, with the evidence ledger across all clients.",
+      "price": 149,
+      "unit": "month",
+      "currency": "GBP"
+    }
+  },
+  "plans": [
+    {
+      "name": "free",
+      "displayName": "Free",
+      "description": "One public repository, readiness report only.",
+      "price": 0,
+      "unit": "month",
+      "currency": "GBP",
+      "includedRepositories": 1,
+      "features": [
+        "Readiness report on every push",
+        "Full 41-control traceability matrix",
+        "Spot-check sheet and answers.json",
+        "No account or card required"
+      ]
+    },
+    {
+      "name": "team",
+      "displayName": "Team",
+      "description": "Up to 10 repositories, with a diff against the previous commit on every push.",
+      "price": 49,
+      "unit": "month",
+      "currency": "GBP",
+      "includedRepositories": 10,
+      "features": [
+        "Everything in Free",
+        "Regression diff on every push",
+        "Build fails when evidence is lost",
+        "Newly-answerable controls reported",
+        "Prioritised plan for the unevidenced controls",
+        "Email notification on regression"
+      ]
+    },
+    {
+      "name": "agency",
+      "displayName": "Agency",
+      "description": "Unlimited repositories, with the evidence ledger across all clients.",
+      "price": 149,
+      "unit": "month",
+      "currency": "GBP",
+      "includedRepositories": null,
+      "features": [
+        "Everything in Team",
+        "Unlimited repositories",
+        "Cross-client evidence ledger",
+        "Per-client reporting for your buyers",
+        "Scheduled re-assessment"
+      ]
+    }
+  ],
+  "categories": [
+    "security",
+    "testing",
+    "monitoring"
+  ]
+}

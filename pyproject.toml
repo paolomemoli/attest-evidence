@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "attest-evidence"
+version = "0.1.0"
+description = "Evidence-verified vendor security questionnaire readiness, as a CI check."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Paolo Memoli" }]
+keywords = ["security", "questionnaire", "caiq", "compliance", "ci"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Security",
+]
+# No runtime dependencies, deliberately. The harvester must run anywhere a
+# customer runs their CI, including air-gapped environments.
+dependencies = []
+
+[project.urls]
+Homepage = "https://paohq.gitlab.io/paolo-memoli/"
+
+[project.scripts]
+attest = "attest.cli:main"
+
+[tool.setuptools]
+packages = ["attest"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+attest = ["../action.yml"]
