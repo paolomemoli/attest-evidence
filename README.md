@@ -46,15 +46,35 @@ trustworthy.
 # Report what would be evidenced. Writes nothing.
 python3 -m attest inspect /path/to/client/repo
 
+# The readiness review — what can you prove today? This is the sell.
+python3 -m attest review /path/to/client/repo --client "Client Ltd"
+
 # Harvest and write the pack.
 python3 -m attest harvest /path/to/client/repo \
     --out /path/to/pack \
     --client "Client Ltd" \
     --by "Your Name"
+
+# Find prospects from the public G-Cloud register.
+python3 -m attest prospects --limit 40
 ```
 
 `--out` must not be inside the estate. The pack is meant to go to the
 client's buyer, and it must not end up in the client's own source tree.
+
+## What gets sold
+
+The attestation pack is the expensive end. The thing that gets bought first is
+the **readiness review**: a 30-minute job that answers one question — if your
+buyer's security team asked about your security posture right now, what could
+you prove? Its by-product is the pack.
+
+That ordering matters commercially and technically. The review is also the
+qualification instrument: a shop that already evidences 25 of 25 technical
+controls does not need the service, and the register is full of them.
+
+`docs/TEST-72H.md` is the runbook for the 72-hour test — the list, the
+artefact, the email, the price and the bar for calling it a failure.
 
 ## Design constraints
 
@@ -98,16 +118,20 @@ is evidenced. It never decides what the answer says. The answer comes from
 
 ```
 attest/
-  controls.py     # the domain layer: 41 controls, 17 families, questions,
+  controls.py     # the domain layer: 41 controls, 18 families, questions,
                   # disqualifying triage map, and the customer's-form mapping.
-                  # Owned by the domain half of the team.
+                  # The source of truth.
   rules.py        # detection: which files prove which controls.
   collectors.py   # the read-only scanners.
   evidence.py     # the evidence record and the store.
   render.py       # matrix, spot-check sheet, attestation statement.
   harvest.py      # one harvest run.
+  readiness.py    # the readiness review — the verdict and the gap list.
+  prospects.py    # the prospect finder over the public G-Cloud register.
   cli.py          # `python3 -m attest`
-tests/            # 38 tests, stdlib unittest.
+docs/
+  TEST-72H.md     # the 72-hour test: list, artefact, email, price, kill bar.
+tests/            # 58 tests, stdlib unittest.
 ```
 
 ## Tests

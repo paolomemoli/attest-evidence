@@ -67,6 +67,37 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_review(args: argparse.Namespace) -> int:
+    from .readiness import review
+
+    readiness, report = review(Path(args.estate), client_name=args.client)
+    if args.json:
+        print(json.dumps(readiness.to_dict(), indent=2, sort_keys=True))
+        return 0
+    print(report)
+    if args.out:
+        from .evidence import write_atomic
+
+        path = Path(args.out)
+        write_atomic(path, report)
+        print(f"\nwritten: {path}", file=sys.stderr)
+    return 0
+
+
+def _cmd_prospects(args: argparse.Namespace) -> int:
+    from .prospects import build_prospects
+
+    prospects = build_prospects(limit=args.limit)
+    if args.json:
+        print(json.dumps([p.to_dict() for p in prospects], indent=2, sort_keys=True))
+        return 0
+    print(f"targets: {len(prospects)}")
+    for prospect in prospects:
+        reasons = "; ".join(prospect.reasons)
+        print(f"  {prospect.name[:48]:50} {reasons}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="attest",
@@ -87,6 +118,18 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("estate", help="path to the client's source estate")
     i.add_argument("--json", action="store_true", help="emit JSON summary")
     i.set_defaults(func=_cmd_inspect)
+
+    r = sub.add_parser("review", help="readiness review: what can you prove today")
+    r.add_argument("estate", help="path to the client's source estate")
+    r.add_argument("--client", default="", help="client name for the review")
+    r.add_argument("--out", default="", help="write the review to this path")
+    r.add_argument("--json", action="store_true", help="emit JSON summary")
+    r.set_defaults(func=_cmd_review)
+
+    p = sub.add_parser("prospects", help="find prospects from the G-Cloud register")
+    p.add_argument("--limit", type=int, default=25, help="maximum prospects to return")
+    p.add_argument("--json", action="store_true", help="emit JSON summary")
+    p.set_defaults(func=_cmd_prospects)
 
     return parser
 
