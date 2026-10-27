@@ -1,0 +1,105 @@
+"""Command-line interface for attest.
+
+    python3 -m attest harvest <estate> --out <dir> --client NAME --by NAME
+    python3 -m attest inspect <estate>
+
+`harvest` writes the pack. `inspect` runs the harvest with no output and
+prints what would be found — which is what you want before telling a client
+"we can evidence 14 of your 31 answers".
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .harvest import harvest
+
+
+def _cmd_harvest(args: argparse.Namespace) -> int:
+    result = harvest(
+        Path(args.estate),
+        Path(args.out),
+        client_name=args.client,
+        prepared_by=args.by,
+        seed=args.seed,
+    )
+    summary = result.summary()
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(f"estate:    {summary['estate_root']}")
+        print(f"items:     {summary['items_total']}")
+        print(f"evidenced: {summary['items_evidenced']}")
+        print(f"gaps:      {summary['items_gaps']}")
+        print("written:")
+        for key, path in summary["written"].items():
+            print(f"  {key:9} {path}")
+    return 0
+
+
+def _cmd_inspect(args: argparse.Namespace) -> int:
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        result = harvest(
+            Path(args.estate),
+            Path(tmp),
+            client_name="(inspect)",
+            prepared_by="(inspect)",
+            seed=args.seed,
+        )
+        summary = result.summary()
+        if args.json:
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0
+
+        print(f"estate:    {summary['estate_root']}")
+        print(f"items:     {summary['items_total']}")
+        print(f"evidenced: {summary['items_evidenced']}")
+        print(f"gaps:      {summary['items_gaps']}")
+        print()
+        for answer in result.answers:
+            mark = "+" if answer.is_defensible else "."
+            print(f"{mark} {answer.control_id:28} {answer.status:14} {answer.answer[:60]}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="attest",
+        description="Evidence-verified vendor security questionnaire attestation.",
+    )
+    parser.add_argument("--seed", type=int, default=1729, help="spot-check sampling seed")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    h = sub.add_parser("harvest", help="harvest an estate and write the pack")
+    h.add_argument("estate", help="path to the client's source estate")
+    h.add_argument("--out", required=True, help="output directory for the pack")
+    h.add_argument("--client", required=True, help="client name for the statement")
+    h.add_argument("--by", required=True, help="attestor name for the signature")
+    h.add_argument("--json", action="store_true", help="emit JSON summary")
+    h.set_defaults(func=_cmd_harvest)
+
+    i = sub.add_parser("inspect", help="report what would be evidenced, write nothing")
+    i.add_argument("estate", help="path to the client's source estate")
+    i.add_argument("--json", action="store_true", help="emit JSON summary")
+    i.set_defaults(func=_cmd_inspect)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except (NotADirectoryError, ValueError) as exc:
+        print(f"attest: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

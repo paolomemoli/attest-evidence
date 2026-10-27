@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# Harvested packs contain client evidence. They never belong in the repo.
+/pack/
+/out/
