@@ -205,7 +205,17 @@ PATTERN_RULES: list[PatternRule] = [
                 r"storage[ _]?encrypted",
                 r"encrypt[\s:=]*true",
                 r"cipher",
-                r"at[ _]rest",
+            )
+            # "at rest" only means encryption in a security context. On its own
+            # it matches prose — a UI component README said "a check at rest"
+            # and it was cited as proof that customer data was encrypted at
+            # rest. The phrase now has to appear next to something that
+            # makes it about storage rather than about a resting state.
+            + "|"
+            + _near(
+                r"at[ _\-]?rest",
+                r"encrypt(ion|ed|ing|s)?|storage|stored|data|database|disk|volume|bucket|file",
+                window=40,
             )
         ),
         value="Data at rest is encrypted using industry-standard algorithms",

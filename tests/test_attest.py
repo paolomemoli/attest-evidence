@@ -255,6 +255,27 @@ class RuleQualityTests(unittest.TestCase):
             rule.pattern.search("branch_protection: enabled")
         )
 
+    def test_encryption_at_rest_ignores_the_words_at_rest_in_prose(self) -> None:
+        """"a check at rest" is not evidence of encryption at rest.
+
+        A UI component README in a real repository said "a check at rest"
+        and the harvester cited it as proof that customer data was
+        encrypted at rest. One wrong citation makes a buyer doubt every
+        other row, so the phrase now has to appear in a security context.
+        """
+        from attest.rules import PATTERN_RULES
+
+        rule = next(r for r in PATTERN_RULES if r.control_id == "CEK.ATREST")
+        self.assertIsNone(
+            rule.pattern.search(
+                "toggles back off (a check at rest, an X under the pointer)"
+            )
+        )
+        self.assertIsNotNone(
+            rule.pattern.search("encryption at rest is enabled for all volumes")
+        )
+        self.assertIsNotNone(rule.pattern.search("encrypted: true"))
+
     def test_presence_rule_cannot_claim_a_control_it_does_not_prove(self) -> None:
         """A renovate.json is dependency automation, not a severity SLA.
 
