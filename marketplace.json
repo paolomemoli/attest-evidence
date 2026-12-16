@@ -1,5 +1,5 @@
 {
-  "name": "attest",
+  "name": "attest-evidence",
   "description": "Check that your vendor security questionnaire answers are still supported by evidence in your source estate, and fail the build when they stop being supported.",
   "version": "0.1.0",
   "author": {
@@ -18,11 +18,11 @@
   ],
   "homepage": "https://paohq.gitlab.io/paolo-memoli/",
   "bugs": {
-    "url": "https://gitlab.com/paohq/attest/-/issues"
+    "url": "https://github.com/paolomemoli/attest-evidence/issues"
   },
   "repository": {
-    "url": "https://gitlab.com/paohq/attest.git",
-    "source": "https://gitlab.com/paohq/attest.git"
+    "url": "https://github.com/paolomemoli/attest-evidence.git",
+    "source": "https://github.com/paolomemoli/attest-evidence.git"
   },
   "license": "MIT",
   "pricing": {

@@ -42,6 +42,20 @@ trustworthy.
 
 ## Usage
 
+**As a GitHub Action** (GitHub Marketplace: **Attest Evidence**):
+
+```yaml
+- uses: paolomemoli/attest-evidence@v0.1.0
+  with:
+    client: "Your Client Ltd"
+```
+
+The action runs in your own CI on every push, compares the evidence against
+the previous commit, writes the summary and fails the build when evidence for
+a control is lost. Inputs: `client`, `fail-on-regression`, `baseline`,
+`compare` (see `action.yml`). The CLI below does the same on your machine.
+
+
 ```bash
 # Report what would be evidenced. Writes nothing.
 python3 -m attest inspect /path/to/client/repo

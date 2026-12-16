@@ -1,4 +1,4 @@
-name: attest
+name: Attest Evidence
 description: >-
   Check that your vendor security questionnaire answers are still supported by
   evidence in your source estate, and fail the build when they stop being
