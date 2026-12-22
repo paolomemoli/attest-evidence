@@ -3,7 +3,7 @@ description: >-
   Verify vendor questionnaire answers against evidence in your source estate; fail the build when evidence is lost.
 author: Paolo Memoli
 branding:
-  icon: shield-check
+  icon: shield
   color: green
 
 inputs:
