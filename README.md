@@ -45,7 +45,7 @@ trustworthy.
 **As a GitHub Action** (GitHub Marketplace: **Attest Evidence**):
 
 ```yaml
-- uses: paolomemoli/attest-evidence@v0.1.1
+- uses: paolomemoli/attest-evidence@v0.1.2
   with:
     client: "Your Client Ltd"
 ```
