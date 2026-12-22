@@ -1,8 +1,6 @@
 name: Attest Evidence
 description: >-
-  Check that your vendor security questionnaire answers are still supported by
-  evidence in your source estate, and fail the build when they stop being
-  supported.
+  Verify vendor questionnaire answers against evidence in your source estate; fail the build when evidence is lost.
 author: Paolo Memoli
 branding:
   icon: shield-check
